@@ -50,9 +50,50 @@ The simulation engine will remain independent from the user interface to support
 
 ## Current Status
 
-**Phase 1 — Project initialization and technical foundation.**
+**Phase 3 — Interactive Ecosystem Experiments.**
 
-The ecological simulation engine has not yet been implemented.
+Implemented capabilities:
+
+- Ecosystem domain models and population validation.
+- Deterministic logistic vegetation growth.
+- Simulation engine with explicit time progression.
+- Simulation runner with historical state tracking.
+- Population time-series visualization.
+- Interactive vegetation experiment controls.
+- Automated domain, simulation, and React interaction tests.
+
+The current simulation models vegetation biomass.
+Herbivore and predator population dynamics are not yet implemented.
+
+## Testing
+
+EcoSim uses Vitest, React Testing Library, and jsdom
+to verify scientific logic and user interactions.
+
+The automated test suite covers:
+
+- Ecosystem domain validation.
+- Mathematical model behavior.
+- Deterministic simulation progression.
+- Experiment configuration and validation.
+- Population time-series generation.
+- React experiment controls.
+- Integration between user interactions and simulation results.
+
+React interaction tests use jsdom only where required.
+The chart component is mocked during integration tests
+to isolate simulation behavior from canvas rendering.
+
+Visual rendering and chart interactions require
+manual browser verification.
+
+### Verification Commands
+
+- `npm run test` — Run all automated tests.
+- `npm run lint` — Check code quality.
+- `npm run build` — Validate types and production compilation.
+- `npm run dev` — Start the local development server.
+
 
 ## License
 
