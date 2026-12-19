@@ -1,76 +1,36 @@
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
-import { createInitialState } from './domain/ecosystem/ecosystemState'
-import type { Species } from './domain/ecosystem/species'
+import {
+  DEFAULT_EXPERIMENT,
+  runVegetationExperiment,
+  type VegetationExperimentConfig
+} from './simulation/experiments/vegetationExperiment'
 
-import { runSimulation } from './simulation/engine/SimulationRunner'
-
-import { buildPopulationSeries } from './visualization/data/populationSeries'
+import { ExperimentControls } from './components/ExperimentControls'
 
 import { PopulationChart } from './visualization/components/PopulationChart'
 
 import './App.css'
 
-const species: Species[] = [
-  {
-    id: 'grass',
-    name: 'Grass',
-    trophicLevel: 'producer',
-    populationUnit: 'biomass'
-  },
-  {
-    id: 'rabbit',
-    name: 'Rabbit',
-    trophicLevel: 'herbivore',
-    populationUnit: 'individuals'
-  },
-  {
-    id: 'fox',
-    name: 'Fox',
-    trophicLevel: 'predator',
-    populationUnit: 'individuals'
-  }
-]
-
-const vegetationConfig = {
-  speciesId: 'grass',
-  growthRate: 0.2,
-  carryingCapacity: 1000
-}
-
 function App() {
-  const simulation = useMemo(() => {
-    const initialState = createInitialState(
-      species,
-      [
-        { speciesId: 'grass', quantity: 100 },
-        { speciesId: 'rabbit', quantity: 80 },
-        { speciesId: 'fox', quantity: 12 }
-      ]
-    )
+  const [config, setConfig] = useState<VegetationExperimentConfig>(
+    { ...DEFAULT_EXPERIMENT }
+  )
 
-    const result = runSimulation({
-      initialState,
-      species,
-      vegetation: vegetationConfig,
-      steps: 30,
-      stepDays: 1
-    })
-
-    const points = buildPopulationSeries(
-      result.history,
-      'grass'
-    )
-
-    return {
-      ...result,
-      points
-    }
-  }, [])
+  const simulation = useMemo(
+    () => runVegetationExperiment(config),
+    [config]
+  )
 
   const finalBiomass =
     simulation.points[simulation.points.length - 1].y
+
+  function handleRunExperiment(
+    nextConfig: VegetationExperimentConfig
+  ) {
+    setConfig({ ...nextConfig })
+  }
 
   return (
     <main className="ecosim-app">
@@ -85,33 +45,47 @@ function App() {
         </div>
 
         <span className="status-badge">
-          Phase 3 · Visualization
+          Phase 3 · Interactive Experiments
         </span>
       </header>
 
       <section className="experiment-intro">
-        <h2>Vegetation Growth Experiment</h2>
+        <h2>Vegetation Growth Laboratory</h2>
 
         <p>
-          Explore how vegetation biomass changes
-          over time under a constant carrying capacity.
+          Modify ecological parameters and observe
+          how vegetation biomass evolves over time.
         </p>
       </section>
+
+      <ExperimentControls
+        initialConfig={config}
+        onRun={handleRunExperiment}
+      />
 
       <section className="metrics-grid">
         <article className="metric-card">
           <span>Initial Biomass</span>
-          <strong>100 kg</strong>
+
+          <strong>
+            {config.initialBiomass.toFixed(2)} kg
+          </strong>
         </article>
 
         <article className="metric-card">
           <span>Final Biomass</span>
-          <strong>{finalBiomass.toFixed(2)} kg</strong>
+
+          <strong>
+            {finalBiomass.toFixed(2)} kg
+          </strong>
         </article>
 
         <article className="metric-card">
           <span>Simulated Time</span>
-          <strong>{simulation.finalState.day} days</strong>
+
+          <strong>
+            {simulation.finalState.day} days
+          </strong>
         </article>
       </section>
 
@@ -119,20 +93,22 @@ function App() {
         points={simulation.points}
         speciesName="Vegetation"
         unit="kg"
-        carryingCapacity={
-          vegetationConfig.carryingCapacity
-        }
+        carryingCapacity={config.carryingCapacity}
       />
 
       <footer className="experiment-footer">
+        <p>Mathematical model: Logistic Growth</p>
+
         <p>
-          Mathematical model: Logistic Growth
+          Growth rate: {config.growthRate.toFixed(2)} /day
         </p>
 
         <p>
-          Parameters: r = 0.2/day,
-          K = 1000 kg,
-          P₀ = 100 kg
+          Carrying capacity: {config.carryingCapacity} kg
+        </p>
+
+        <p>
+          Initial biomass: {config.initialBiomass} kg
         </p>
 
         <p>

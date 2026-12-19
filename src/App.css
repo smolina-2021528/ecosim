@@ -151,3 +151,112 @@
     gap: 8px;
   }
 }
+
+.experiment-controls {
+  margin-bottom: 28px;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+
+.experiment-controls h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: #173d2a;
+}
+
+.experiment-controls > p {
+  margin-bottom: 28px;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.control-group {
+  margin-bottom: 25px;
+}
+
+.control-group label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #475569;
+}
+
+.control-group strong {
+  color: #176b47;
+  font-size: 15px;
+}
+
+.control-group input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: #268356;
+  cursor: pointer;
+}
+
+.control-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.control-actions button {
+  min-height: 43px;
+  padding: 11px 20px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.run-button {
+  background: #176b47;
+  border: 1px solid #176b47;
+  color: #ffffff;
+}
+
+.run-button:hover {
+  background: #105236;
+}
+
+.reset-button {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.reset-button:hover {
+  background: #f1f5f9;
+}
+
+.control-actions button:focus-visible,
+.control-group input:focus-visible {
+  outline: 3px solid #92c9ad;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .experiment-controls {
+    padding: 18px;
+  }
+
+  .control-group label {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .control-actions {
+    flex-direction: column;
+  }
+
+  .control-actions button {
+    width: 100%;
+  }
+}
