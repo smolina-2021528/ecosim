@@ -56,14 +56,21 @@ Implemented capabilities:
 
 - Ecosystem domain models and population validation.
 - Deterministic logistic vegetation growth.
+- Vegetation-herbivore interaction rate model.
 - Simulation engine with explicit time progression.
 - Simulation runner with historical state tracking.
 - Population time-series visualization.
 - Interactive vegetation experiment controls.
 - Automated domain, simulation, and React interaction tests.
 
-The current simulation models vegetation biomass.
-Herbivore and predator population dynamics are not yet implemented.
+The interactive simulation currently models vegetation biomass.
+
+The vegetation-herbivore interaction model is implemented
+and independently tested, but is not yet integrated into
+the simulation engine.
+
+Predator population dynamics are not yet implemented.
+
 
 ## Testing
 
