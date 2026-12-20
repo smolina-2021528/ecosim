@@ -57,18 +57,22 @@ Implemented capabilities:
 - Ecosystem domain models and population validation.
 - Deterministic logistic vegetation growth.
 - Vegetation-herbivore interaction rate model.
-- Fourth-order Runge-Kutta integration for coupled populations.
-- Simulation engine with explicit time progression.
-- Simulation runner with historical state tracking.
+- Fourth-order Runge-Kutta numerical integration.
+- Coupled vegetation-herbivore simulation engine.
+- Backward-compatible vegetation-only simulations.
+- Simulation runner with coupled population history.
 - Population time-series visualization.
 - Interactive vegetation experiment controls.
 - Automated domain, simulation, and React interaction tests.
 
-The interactive simulation currently models vegetation biomass.
+The simulation engine supports both vegetation-only
+and coupled vegetation-herbivore simulations.
 
-The vegetation-herbivore interaction model and its
-RK4 numerical integrator are implemented and independently
-tested, but are not yet integrated into the simulation engine.
+The current interactive interface exposes only
+the vegetation growth experiment.
+
+Coupled experiment controls and herbivore
+visualization are planned for future development.
 
 Predator population dynamics are not yet implemented.
 

@@ -1,22 +1,37 @@
 
 import type { EcosystemState } from '../../domain/ecosystem/ecosystemState'
 import type { Species } from '../../domain/ecosystem/species'
+
 import { logisticGrowth } from '../models/logisticGrowth'
+
+import {
+  integrateVegetationHerbivore
+} from '../models/vegetationHerbivoreIntegrator'
+
+export interface HerbivoreInteractionConfig {
+  speciesId: string
+  consumptionRate: number
+  conversionRate: number
+  mortalityRate: number
+}
 
 export interface VegetationGrowthConfig {
   speciesId: string
   growthRate: number
   carryingCapacity: number
+  herbivore?: HerbivoreInteractionConfig
 }
 
 /**
  * Advances the ecosystem by a given number of days.
  *
- * Currently updates one vegetation population using
- * the logistic growth model.
+ * Without herbivore configuration, vegetation follows
+ * the analytical logistic growth model.
  *
- * Animal populations remain unchanged.
+ * With herbivore configuration, both populations
+ * evolve together using one RK4 integration step.
  *
+ * Other populations remain unchanged.
  * The original state is never modified.
  */
 export function advanceSimulation(
@@ -69,12 +84,64 @@ export function advanceSimulation(
     )
   }
 
-  const nextBiomass = logisticGrowth(
-    currentVegetation.quantity,
-    vegetation.growthRate,
-    vegetation.carryingCapacity,
-    deltaDays
-  )
+  let nextBiomass: number
+  let nextHerbivorePopulation: number | undefined
+
+  const herbivore = vegetation.herbivore
+
+  if (herbivore) {
+    const herbivoreSpecies = species.find(
+      item => item.id === herbivore.speciesId
+    )
+
+    if (!herbivoreSpecies) {
+      throw new Error('Herbivore species not found')
+    }
+
+    if (
+      herbivoreSpecies.trophicLevel !== 'herbivore' ||
+      herbivoreSpecies.populationUnit !== 'individuals'
+    ) {
+      throw new Error(
+        'Interaction model requires a herbivore measured in individuals'
+      )
+    }
+
+    const currentHerbivore = state.populations.find(
+      item => item.speciesId === herbivore.speciesId
+    )
+
+    if (!currentHerbivore) {
+      throw new Error(
+        'Herbivore population not found'
+      )
+    }
+
+    const result = integrateVegetationHerbivore(
+      {
+        vegetationBiomass: currentVegetation.quantity,
+        herbivorePopulation: currentHerbivore.quantity
+      },
+      {
+        growthRate: vegetation.growthRate,
+        carryingCapacity: vegetation.carryingCapacity,
+        consumptionRate: herbivore.consumptionRate,
+        conversionRate: herbivore.conversionRate,
+        mortalityRate: herbivore.mortalityRate
+      },
+      deltaDays
+    )
+
+    nextBiomass = result.vegetationBiomass
+    nextHerbivorePopulation = result.herbivorePopulation
+  } else {
+    nextBiomass = logisticGrowth(
+      currentVegetation.quantity,
+      vegetation.growthRate,
+      vegetation.carryingCapacity,
+      deltaDays
+    )
+  }
 
   if (!Number.isFinite(nextBiomass)) {
     throw new Error(
@@ -90,6 +157,17 @@ export function advanceSimulation(
         return {
           ...population,
           quantity: nextBiomass
+        }
+      }
+
+      if (
+        herbivore &&
+        population.speciesId === herbivore.speciesId &&
+        nextHerbivorePopulation !== undefined
+      ) {
+        return {
+          ...population,
+          quantity: nextHerbivorePopulation
         }
       }
 
