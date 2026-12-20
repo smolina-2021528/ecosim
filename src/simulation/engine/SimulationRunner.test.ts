@@ -208,3 +208,154 @@ describe('runSimulation', () => {
     }
   })
 })
+
+
+const coupledVegetation = {
+  ...vegetation,
+
+  herbivore: {
+    speciesId: 'rabbit',
+    consumptionRate: 0.001,
+    conversionRate: 0.05,
+    mortalityRate: 0.02
+  }
+}
+
+describe('runSimulation with herbivore interaction', () => {
+  it('records coupled population evolution over time', () => {
+    const result = runSimulation({
+      initialState: createScenario(),
+      species,
+      vegetation: coupledVegetation,
+      steps: 30,
+      stepDays: 1
+    })
+
+    expect(result.history).toHaveLength(31)
+    expect(result.finalState.day).toBe(30)
+
+    const initialVegetation =
+      result.initialState.populations.find(
+        item => item.speciesId === 'grass'
+      )!.quantity
+
+    const finalVegetation =
+      result.finalState.populations.find(
+        item => item.speciesId === 'grass'
+      )!.quantity
+
+    const initialHerbivores =
+      result.initialState.populations.find(
+        item => item.speciesId === 'rabbit'
+      )!.quantity
+
+    const finalHerbivores =
+      result.finalState.populations.find(
+        item => item.speciesId === 'rabbit'
+      )!.quantity
+
+    expect(finalVegetation)
+      .not.toBe(initialVegetation)
+
+    expect(finalHerbivores)
+      .not.toBe(initialHerbivores)
+
+    expect(result.finalState)
+      .toEqual(result.history[30])
+  })
+
+  it('preserves valid populations throughout the history', () => {
+    const result = runSimulation({
+      initialState: createScenario(),
+      species,
+      vegetation: coupledVegetation,
+      steps: 100,
+      stepDays: 1
+    })
+
+    for (const state of result.history) {
+      for (const population of state.populations) {
+        expect(Number.isFinite(population.quantity))
+          .toBe(true)
+
+        expect(population.quantity)
+          .toBeGreaterThanOrEqual(0)
+      }
+
+      expect(
+        state.populations.find(
+          item => item.speciesId === 'fox'
+        )?.quantity
+      ).toBe(12)
+    }
+  })
+
+  it('produces reproducible coupled simulations', () => {
+    const config = {
+      initialState: createScenario(),
+      species,
+      vegetation: coupledVegetation,
+      steps: 30,
+      stepDays: 1
+    }
+
+    const first = runSimulation(config)
+    const second = runSimulation(config)
+
+    expect(first).toEqual(second)
+  })
+
+  it('supports fractional time intervals in coupled simulations', () => {
+    const result = runSimulation({
+      initialState: createScenario(),
+      species,
+      vegetation: coupledVegetation,
+      steps: 20,
+      stepDays: 0.5
+    })
+
+    expect(result.finalState.day).toBe(10)
+    expect(result.history).toHaveLength(21)
+
+    expect(
+      result.finalState.populations.find(
+        item => item.speciesId === 'rabbit'
+      )?.quantity
+    ).not.toBe(80)
+  })
+
+  it('preserves independent coupled history snapshots', () => {
+    const original = createScenario()
+
+    const result = runSimulation({
+      initialState: original,
+      species,
+      vegetation: coupledVegetation,
+      steps: 3,
+      stepDays: 1
+    })
+
+    const finalSnapshot =
+      result.finalState.populations.map(
+        item => ({ ...item })
+      )
+
+    const secondSnapshot =
+      result.history[2].populations.map(
+        item => ({ ...item })
+      )
+
+    result.history[1].populations[1].quantity = 999
+
+    expect(original.populations[1].quantity)
+      .toBe(80)
+
+    expect(result.history[2].populations)
+      .toEqual(secondSnapshot)
+
+    expect(result.finalState.populations)
+      .toEqual(finalSnapshot)
+
+    expect(result.initialState).toEqual(original)
+  })
+})

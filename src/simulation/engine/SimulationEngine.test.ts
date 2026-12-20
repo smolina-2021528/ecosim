@@ -179,3 +179,262 @@ describe('advanceSimulation', () => {
     ).toThrow('Carrying capacity must be positive')
   })
 })
+
+
+const coupledVegetation = {
+  ...vegetation,
+
+  herbivore: {
+    speciesId: 'rabbit',
+    consumptionRate: 0.001,
+    conversionRate: 0.05,
+    mortalityRate: 0.02
+  }
+}
+
+describe('advanceSimulation with herbivore interaction', () => {
+  it('advances both vegetation and herbivore populations', () => {
+    const result = advanceSimulation(
+      initialState(),
+      species,
+      coupledVegetation,
+      1
+    )
+
+    expect(result.day).toBe(1)
+
+    expect(quantity(result, 'grass'))
+      .toBeGreaterThan(100)
+
+    expect(quantity(result, 'rabbit'))
+      .toBeLessThan(80)
+  })
+
+  it('preserves the coexistence equilibrium', () => {
+    const equilibrium = createInitialState(
+      species,
+      [
+        { speciesId: 'grass', quantity: 400 },
+        { speciesId: 'rabbit', quantity: 120 },
+        { speciesId: 'fox', quantity: 12 }
+      ]
+    )
+
+    const result = advanceSimulation(
+      equilibrium,
+      species,
+      coupledVegetation,
+      1
+    )
+
+    expect(quantity(result, 'grass'))
+      .toBeCloseTo(400, 10)
+
+    expect(quantity(result, 'rabbit'))
+      .toBeCloseTo(120, 10)
+  })
+
+  it('matches the verified coupled RK4 reference step', () => {
+    const referenceState = createInitialState(
+      species,
+      [
+        { speciesId: 'grass', quantity: 1 },
+        { speciesId: 'rabbit', quantity: 1 },
+        { speciesId: 'fox', quantity: 12 }
+      ]
+    )
+
+    const result = advanceSimulation(
+      referenceState,
+      species,
+      {
+        speciesId: 'grass',
+        growthRate: 0,
+        carryingCapacity: 10,
+
+        herbivore: {
+          speciesId: 'rabbit',
+          consumptionRate: 1,
+          conversionRate: 1,
+          mortalityRate: 0
+        }
+      },
+      1
+    )
+
+    expect(quantity(result, 'grass'))
+      .toBeCloseTo(0.2532958984375, 10)
+
+    expect(quantity(result, 'rabbit'))
+      .toBeCloseTo(1.7467041015625, 10)
+  })
+
+  it('preserves fractional herbivore populations', () => {
+    const result = advanceSimulation(
+      initialState(),
+      species,
+      coupledVegetation,
+      1
+    )
+
+    const herbivores = quantity(result, 'rabbit')
+
+    expect(Number.isInteger(herbivores)).toBe(false)
+    expect(herbivores).toBeGreaterThan(0)
+  })
+
+  it('keeps predator populations unchanged', () => {
+    const result = advanceSimulation(
+      initialState(),
+      species,
+      coupledVegetation,
+      1
+    )
+
+    expect(quantity(result, 'fox')).toBe(12)
+  })
+
+  it('does not modify the original ecosystem state', () => {
+    const original = initialState()
+    const snapshot = initialState()
+
+    const result = advanceSimulation(
+      original,
+      species,
+      coupledVegetation,
+      1
+    )
+
+    expect(original).toEqual(snapshot)
+
+    expect(result).not.toBe(original)
+
+    expect(result.populations)
+      .not.toBe(original.populations)
+
+    result.populations[1].quantity = 50
+
+    expect(quantity(original, 'rabbit')).toBe(80)
+  })
+
+  it('rejects an unknown herbivore species', () => {
+    expect(() =>
+      advanceSimulation(
+        initialState(),
+        species,
+        {
+          ...coupledVegetation,
+
+          herbivore: {
+            ...coupledVegetation.herbivore,
+            speciesId: 'unknown'
+          }
+        },
+        1
+      )
+    ).toThrow('Herbivore species not found')
+  })
+
+  it('rejects a predator as the configured herbivore', () => {
+    expect(() =>
+      advanceSimulation(
+        initialState(),
+        species,
+        {
+          ...coupledVegetation,
+
+          herbivore: {
+            ...coupledVegetation.herbivore,
+            speciesId: 'fox'
+          }
+        },
+        1
+      )
+    ).toThrow(
+      'Interaction model requires a herbivore'
+    )
+  })
+
+  it('rejects incompatible herbivore population units', () => {
+    const invalidSpecies: Species[] = species.map(
+      item =>
+        item.id === 'rabbit'
+          ? { ...item, populationUnit: 'biomass' }
+          : item
+    )
+
+    expect(() =>
+      advanceSimulation(
+        initialState(),
+        invalidSpecies,
+        coupledVegetation,
+        1
+      )
+    ).toThrow(
+      'Interaction model requires a herbivore measured in individuals'
+    )
+  })
+
+  it('rejects a missing herbivore population', () => {
+    const original = initialState()
+
+    const incompleteState = {
+      ...original,
+
+      populations: original.populations.filter(
+        item => item.speciesId !== 'rabbit'
+      )
+    }
+
+    expect(() =>
+      advanceSimulation(
+        incompleteState,
+        species,
+        coupledVegetation,
+        1
+      )
+    ).toThrow('Herbivore population not found')
+  })
+
+  it('rejects invalid interaction parameters', () => {
+    expect(() =>
+      advanceSimulation(
+        initialState(),
+        species,
+        {
+          ...coupledVegetation,
+
+          herbivore: {
+            ...coupledVegetation.herbivore,
+            consumptionRate: -1
+          }
+        },
+        1
+      )
+    ).toThrow(
+      'Consumption rate must be non-negative and finite'
+    )
+  })
+
+  it('rejects invalid numerical integration states', () => {
+    const original = initialState()
+
+    expect(() =>
+      advanceSimulation(
+        original,
+        species,
+        {
+          ...coupledVegetation,
+
+          herbivore: {
+            ...coupledVegetation.herbivore,
+            mortalityRate: 10
+          }
+        },
+        10
+      )
+    ).toThrow('Reduce the time step')
+
+    expect(original).toEqual(initialState())
+  })
+})
