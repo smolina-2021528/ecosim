@@ -64,6 +64,8 @@ Implemented capabilities:
 - Population time-series visualization.
 - Interactive vegetation experiment controls.
 - Automated domain, simulation, and React interaction tests.
+- Configurable vegetation-herbivore experiments.
+- Coupled vegetation and herbivore population time series.
 
 The simulation engine supports both vegetation-only
 and coupled vegetation-herbivore simulations.
@@ -71,8 +73,26 @@ and coupled vegetation-herbivore simulations.
 The current interactive interface exposes only
 the vegetation growth experiment.
 
+Configurable vegetation-herbivore experiments are
+available through the simulation experiment layer.
+
+The coupled experiment provides validated ecological
+parameters, fixed-step RK4 simulation, and separate
+vegetation and herbivore population time series.
+
+Configurable vegetation-herbivore experiments are
+available through the simulation experiment layer.
+
+The coupled experiment provides validated ecological
+parameters, fixed-step RK4 simulation, and separate
+vegetation and herbivore population time series.
+
 Coupled experiment controls and herbivore
 visualization are planned for future development.
+
+See [Vegetation-Herbivore Experiment](docs/vegetation-herbivore-experiment.md)
+for configuration, numerical integration, scientific
+verification, and current limitations.
 
 Predator population dynamics are not yet implemented.
 
