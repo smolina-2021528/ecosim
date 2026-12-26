@@ -260,3 +260,97 @@
     width: 100%;
   }
 }
+
+.experiment-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+  padding: 20px 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.experiment-selection label {
+  color: #173d2a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.experiment-selection select {
+  width: 100%;
+  max-width: 360px;
+  min-height: 44px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #334155;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.experiment-selection select:focus-visible {
+  outline: 3px solid #92c9ad;
+  outline-offset: 3px;
+}
+
+.experiment-controls .experiment-pending {
+  margin: 16px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.experiment-error {
+  margin-bottom: 24px;
+  padding: 18px 20px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #991b1b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.experiment-error p {
+  margin: 8px 0 0;
+}
+
+
+.population-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.population-charts .population-chart {
+  min-width: 0;
+}
+
+.metric-card strong {
+  overflow-wrap: anywhere;
+}
+
+.experiment-footer h3 {
+  margin: 0 0 14px;
+  color: #173d2a;
+  font-size: 15px;
+}
+
+@media (max-width: 700px) {
+  .experiment-selection {
+    padding: 16px 18px;
+  }
+
+  .experiment-selection select {
+    max-width: none;
+  }
+
+  .population-charts {
+    gap: 16px;
+  }
+}
