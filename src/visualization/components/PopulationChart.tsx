@@ -27,71 +27,83 @@ interface PopulationChartProps {
   speciesName: string
   unit: string
   carryingCapacity?: number
-}
-
-const options: ChartOptions<'line'> = {
-  responsive: true,
-  maintainAspectRatio: false,
-
-  animation: false,
-
-  plugins: {
-    legend: {
-      display: false
-    },
-
-    tooltip: {
-      callbacks: {
-        title: (items) => {
-          const day = items[0]?.parsed.x ?? 0
-          return `Day ${day}`
-        },
-        label: (context) => {
-          const value = context.parsed.y
-
-          return value === null
-            ? 'No data'
-            : `${context.dataset.label}: ${value.toFixed(2)}`
-        }
-      }
-    }
-  },
-
-  scales: {
-    x: {
-      type: 'linear',
-      title: {
-        display: true,
-        text: 'Simulated days'
-      }
-    },
-
-    y: {
-      type: 'linear',
-      beginAtZero: true,
-      title: {
-        display: true,
-        text: 'Population / biomass'
-      }
-    }
-  }
+  color?: string
 }
 
 export function PopulationChart({
   points,
   speciesName,
   unit,
-  carryingCapacity
+  carryingCapacity,
+  color = '#3b9b68'
 }: PopulationChartProps) {
+  const options: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+
+    animation: false,
+
+    interaction: {
+      mode: 'nearest',
+      intersect: false
+    },
+
+    plugins: {
+      legend: {
+        display: false
+      },
+
+      tooltip: {
+        callbacks: {
+          title: items => {
+            const day = items[0]?.parsed.x ?? 0
+
+            return `Day ${day}`
+          },
+
+          label: context => {
+            const value = context.parsed.y
+
+            return value === null
+              ? 'No data'
+              : `${speciesName}: ${value.toFixed(2)} ${unit}`
+          }
+        }
+      }
+    },
+
+    scales: {
+      x: {
+        type: 'linear',
+
+        title: {
+          display: true,
+          text: 'Simulated days'
+        }
+      },
+
+      y: {
+        type: 'linear',
+        beginAtZero: true,
+
+        title: {
+          display: true,
+          text: `${speciesName} (${unit})`
+        }
+      }
+    }
+  }
+
   const data = {
     datasets: [
       {
         label: `${speciesName} (${unit})`,
         data: points,
-        borderColor: '#3b9b68',
-        backgroundColor: '#3b9b68',
-        tension: 0.2,
-        pointRadius: 2,
+        borderColor: color,
+        backgroundColor: color,
+        tension: 0,
+        pointRadius: points.length > 120 ? 0 : 2,
+        pointHoverRadius: 4,
         borderWidth: 3
       }
     ]
@@ -100,8 +112,11 @@ export function PopulationChart({
   return (
     <section className="population-chart">
       <header className="chart-header">
-        <h2>{speciesName} Growth</h2>
-        <p>Population dynamics over simulated time</p>
+        <h2>{speciesName} Dynamics</h2>
+
+        <p>
+          Population dynamics over simulated time
+        </p>
       </header>
 
       <div className="chart-canvas">

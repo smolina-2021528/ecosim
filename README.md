@@ -13,6 +13,17 @@ EcoSim seeks to balance three core principles:
 - **Scientific foundation:** Ecological behaviors based on documented mathematical models and explicit assumptions.
 - **Educational accessibility:** Understandable explanations of population changes and ecological interactions.
 - **Interactive experimentation:** The ability to modify environmental conditions and observe their consequences.
+EcoSim aims to evolve into a visual ecosystem
+simulation environment where users observe
+ecological changes over simulated time.
+
+The ecosystem habitat will become the central
+interactive experience, supported by scientific
+analytics, contextual controls, and educational
+explanations.
+
+Visual representations must remain consistent with
+the underlying scientific simulation state.
 
 ## Initial Scope
 
@@ -61,40 +72,41 @@ Implemented capabilities:
 - Coupled vegetation-herbivore simulation engine.
 - Backward-compatible vegetation-only simulations.
 - Simulation runner with coupled population history.
-- Population time-series visualization.
-- Interactive vegetation experiment controls.
-- Automated domain, simulation, and React interaction tests.
 - Configurable vegetation-herbivore experiments.
-- Coupled vegetation and herbivore population time series.
+- Independent vegetation and herbivore time series.
+- Interactive experiment selection.
+- Vegetation and herbivore parameter controls.
+- Draft and applied experiment configuration.
+- Population charts with explicit measurement units.
+- Numerical error handling and simulation recovery.
+- Responsive experiment interface.
+- Automated domain, simulation, and React tests.
 
-The simulation engine supports both vegetation-only
-and coupled vegetation-herbivore simulations.
+The interactive interface supports both vegetation
+growth and coupled vegetation-herbivore experiments.
 
-The current interactive interface exposes only
-the vegetation growth experiment.
+Users can modify ecological parameters, execute
+deterministic simulations, inspect population
+dynamics, and restore default configurations.
 
-Configurable vegetation-herbivore experiments are
-available through the simulation experiment layer.
-
-The coupled experiment provides validated ecological
-parameters, fixed-step RK4 simulation, and separate
-vegetation and herbivore population time series.
-
-Configurable vegetation-herbivore experiments are
-available through the simulation experiment layer.
-
-The coupled experiment provides validated ecological
-parameters, fixed-step RK4 simulation, and separate
-vegetation and herbivore population time series.
-
-Coupled experiment controls and herbivore
-visualization are planned for future development.
+The scientific simulation layer remains independent
+of the user interface.
 
 See [Vegetation-Herbivore Experiment](docs/vegetation-herbivore-experiment.md)
-for configuration, numerical integration, scientific
-verification, and current limitations.
+for scientific configuration, numerical integration,
+verification, and model limitations.
 
-Predator population dynamics are not yet implemented.
+See [Interactive Ecosystem Experiments](docs/interactive-experiments.md)
+for interface architecture, interaction behavior,
+visualization, and React testing.
+
+The next planned increment is simulation history
+playback, establishing the foundation for a visual
+ecosystem simulation environment.
+
+Predator dynamics and spatial ecosystem
+visualization are not yet implemented.
+
 
 ## Testing
 

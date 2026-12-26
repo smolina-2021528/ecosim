@@ -192,8 +192,6 @@ The test suite also verifies:
   every possible parameter combination.
 - No stochastic population dynamics are implemented.
 - No ecological extinction threshold is defined.
-- The coupled experiment is not yet exposed through
-  the React user interface.
 
 ## Automated Verification
 
@@ -206,3 +204,20 @@ Session 14 local verification:
 - Production build: successful.
 
 The experiment introduces no additional dependencies.
+
+## Interactive Interface
+
+The coupled experiment is available through the
+Vegetation-Herbivore Laboratory in the React
+application.
+
+Users can configure all eight ecological parameters,
+execute simulations, and visualize vegetation
+biomass and herbivore population dynamics.
+
+The interface preserves the scientific experiment
+configuration, numerical integration behavior,
+and original population time-series data.
+
+See [Interactive Ecosystem Experiments](interactive-experiments.md)
+for interface behavior and integration testing.
