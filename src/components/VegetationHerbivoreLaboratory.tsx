@@ -12,6 +12,12 @@ import {
   CoupledExperimentControls
 } from './CoupledExperimentControls'
 
+import { PlaybackControls } from './PlaybackControls'
+
+import {
+  useSimulationPlayback
+} from '../hooks/useSimulationPlayback'
+
 import {
   PopulationChart
 } from '../visualization/components/PopulationChart'
@@ -33,6 +39,20 @@ export function VegetationHerbivoreLaboratory() {
   )
 
   const { config, simulation } = experiment
+
+  const playback = useSimulationPlayback(
+  simulation.history
+)
+
+  const currentBiomass =
+    simulation.vegetationPoints[
+      playback.currentIndex
+    ].y
+
+  const currentHerbivores =
+    simulation.herbivorePoints[
+      playback.currentIndex
+    ].y
 
   const finalBiomass =
     simulation.vegetationPoints[
@@ -62,6 +82,8 @@ export function VegetationHerbivoreLaboratory() {
 
       setError(null)
     } catch (cause) {
+      playback.pause()
+
       setError(
         cause instanceof Error
           ? cause.message
@@ -109,6 +131,59 @@ export function VegetationHerbivoreLaboratory() {
           </p>
         </div>
       )}
+
+      
+      <PlaybackControls
+        currentIndex={playback.currentIndex}
+        currentDay={playback.currentState.day}
+        firstDay={simulation.initialState.day}
+        lastDay={simulation.finalState.day}
+        totalSnapshots={simulation.history.length}
+        isPlaying={playback.isPlaying}
+        speed={playback.speed}
+        onPlay={playback.play}
+        onPause={playback.pause}
+        onRestart={playback.restart}
+        onSeek={playback.seek}
+        onSpeedChange={playback.setSpeed}
+      />
+
+      <section
+        className="current-state"
+        aria-label="Current ecosystem state"
+      >
+        <h2>Current Ecosystem State</h2>
+
+        <div className="metrics-grid">
+          <article className="metric-card">
+            <span>Current Simulation Day</span>
+
+            <strong>
+              {playback.currentState.day}
+              {' days'}
+            </strong>
+          </article>
+
+          <article className="metric-card">
+            <span>Current Vegetation Biomass</span>
+
+            <strong>
+              {currentBiomass.toFixed(2)} kg
+            </strong>
+          </article>
+
+          <article className="metric-card">
+            <span>Current Herbivore Population</span>
+
+            <strong>
+              {currentHerbivores.toFixed(2)}
+              {' individuals'}
+            </strong>
+          </article>
+        </div>
+      </section>
+
+
 
       <section
         className="metrics-grid"
@@ -165,12 +240,14 @@ export function VegetationHerbivoreLaboratory() {
         </article>
       </section>
 
+      
       <div className="population-charts">
         <PopulationChart
           points={simulation.vegetationPoints}
           speciesName="Vegetation"
           unit="kg"
           carryingCapacity={config.carryingCapacity}
+          selectedIndex={playback.currentIndex}
         />
 
         <PopulationChart
@@ -178,8 +255,10 @@ export function VegetationHerbivoreLaboratory() {
           speciesName="Herbivores"
           unit="individuals"
           color="#bd853c"
+          selectedIndex={playback.currentIndex}
         />
       </div>
+
 
       <footer className="experiment-footer">
         <h3>Applied Experiment Configuration</h3>

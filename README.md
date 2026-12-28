@@ -81,6 +81,13 @@ Implemented capabilities:
 - Numerical error handling and simulation recovery.
 - Responsive experiment interface.
 - Automated domain, simulation, and React tests.
+- Simulation history playback in both laboratories.
+- Play, Pause, Restart, and timeline navigation.
+- Configurable playback speeds.
+- Selected ecosystem state metrics.
+- Synchronized population chart markers.
+- Playback-independent scientific simulation results.
+- Automated temporal behavior and timer cleanup tests.
 
 The interactive interface supports both vegetation
 growth and coupled vegetation-herbivore experiments.
@@ -100,9 +107,25 @@ See [Interactive Ecosystem Experiments](docs/interactive-experiments.md)
 for interface architecture, interaction behavior,
 visualization, and React testing.
 
-The next planned increment is simulation history
-playback, establishing the foundation for a visual
-ecosystem simulation environment.
+Simulation history playback allows users to
+explore previously calculated ecosystem states
+without modifying scientific simulation results.
+
+Both interactive laboratories provide temporal
+navigation, configurable playback speeds,
+selected-state metrics, and synchronized
+population chart markers.
+
+See [Simulation History Playback](docs/simulation-history-playback.md)
+for temporal architecture, playback behavior,
+scientific integrity, and testing.
+
+The next planned increment is a schematic 2D
+ecosystem visualization driven by the selected
+scientific ecosystem state.
+
+Predator dynamics and spatial ecological models
+are not yet implemented.
 
 Predator dynamics and spatial ecosystem
 visualization are not yet implemented.
@@ -122,6 +145,10 @@ The automated test suite covers:
 - Population time-series generation.
 - React experiment controls.
 - Integration between user interactions and simulation results.
+- Simulation history playback.
+- Temporal state selection and synchronization.
+- Playback speed and timer lifecycle management.
+- Scientific history immutability.
 
 React interaction tests use jsdom only where required.
 The chart component is mocked during integration tests

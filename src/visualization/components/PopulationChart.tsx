@@ -5,6 +5,7 @@ import {
   PointElement,
   LineElement,
   Tooltip,
+  type ChartData,
   type ChartOptions
 } from 'chart.js'
 
@@ -28,6 +29,7 @@ interface PopulationChartProps {
   unit: string
   carryingCapacity?: number
   color?: string
+  selectedIndex?: number
 }
 
 export function PopulationChart({
@@ -35,8 +37,14 @@ export function PopulationChart({
   speciesName,
   unit,
   carryingCapacity,
-  color = '#3b9b68'
+  color = '#3b9b68',
+  selectedIndex
 }: PopulationChartProps) {
+  const selectedPoint =
+    selectedIndex !== undefined
+      ? points[selectedIndex]
+      : undefined
+
   const options: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
@@ -94,16 +102,47 @@ export function PopulationChart({
     }
   }
 
-  const data = {
+  const data: ChartData<
+    'line',
+    PopulationPoint[]
+  > = {
     datasets: [
       {
         label: `${speciesName} (${unit})`,
         data: points,
+
         borderColor: color,
         backgroundColor: color,
+
         tension: 0,
-        pointRadius: points.length > 120 ? 0 : 2,
-        pointHoverRadius: 4,
+
+        pointRadius: context =>
+          context.dataIndex === selectedIndex
+            ? 6
+            : points.length > 120
+              ? 0
+              : 2,
+
+        pointBackgroundColor: context =>
+          context.dataIndex === selectedIndex
+            ? '#173d2a'
+            : color,
+
+        pointBorderColor: context =>
+          context.dataIndex === selectedIndex
+            ? '#ffffff'
+            : color,
+
+        pointBorderWidth: context =>
+          context.dataIndex === selectedIndex
+            ? 2
+            : 1,
+
+        pointHoverRadius: context =>
+          context.dataIndex === selectedIndex
+            ? 7
+            : 4,
+
         borderWidth: 3
       }
     ]
@@ -129,6 +168,14 @@ export function PopulationChart({
         {carryingCapacity !== undefined && (
           <span>
             Carrying capacity: {carryingCapacity} {unit}
+          </span>
+        )}
+
+        {selectedPoint !== undefined && (
+          <span className="chart-selected-point">
+            Selected day: {selectedPoint.x}
+            {' · '}
+            {selectedPoint.y.toFixed(2)} {unit}
           </span>
         )}
       </div>

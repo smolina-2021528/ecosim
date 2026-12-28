@@ -4,6 +4,7 @@
 import '@testing-library/jest-dom/vitest'
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -36,28 +37,33 @@ import type {
 } from './visualization/data/populationSeries'
 
 
+
 vi.mock(
   './visualization/components/PopulationChart',
   () => ({
     PopulationChart: ({
       points,
       speciesName,
-      unit
+      unit,
+      selectedIndex
     }: {
       points: PopulationPoint[]
       speciesName: string
       unit: string
+      selectedIndex?: number
     }) => (
       <div
         data-testid="population-chart"
         data-species={speciesName}
         data-unit={unit}
+        data-selected-index={selectedIndex}
       >
         {JSON.stringify(points)}
       </div>
     )
   })
 )
+
 
 
 afterEach(() => {
@@ -293,8 +299,20 @@ describe('App coupled experiment integration', () => {
     ).toBeInTheDocument()
 
     expect(
-      screen.getAllByRole('slider')
+      within(
+        screen.getByRole('region', {
+          name: 'Ecological parameters'
+        })
+      ).getAllByRole('slider')
     ).toHaveLength(4)
+
+    expect(
+      within(
+        screen.getByRole('region', {
+          name: 'Simulation playback'
+        })
+      ).getAllByRole('slider')
+    ).toHaveLength(1)
 
     expect(
       screen.getAllByTestId('population-chart')
@@ -324,8 +342,20 @@ describe('App coupled experiment integration', () => {
     ).toBeInTheDocument()
 
     expect(
-      screen.getAllByRole('slider')
+      within(
+        screen.getByRole('region', {
+          name: 'Ecological parameters'
+        })
+      ).getAllByRole('slider')
     ).toHaveLength(8)
+
+    expect(
+      within(
+        screen.getByRole('region', {
+          name: 'Simulation playback'
+        })
+      ).getAllByRole('slider')
+    ).toHaveLength(1)
 
     expect(
       within(getMetric('Initial Biomass'))
@@ -716,8 +746,20 @@ describe('App coupled experiment integration', () => {
     )
 
     expect(
-      screen.getAllByRole('slider')
+      within(
+        screen.getByRole('region', {
+          name: 'Ecological parameters'
+        })
+      ).getAllByRole('slider')
     ).toHaveLength(4)
+
+    expect(
+      within(
+        screen.getByRole('region', {
+          name: 'Simulation playback'
+        })
+      ).getAllByRole('slider')
+    ).toHaveLength(1)
 
     expect(
       screen.getAllByTestId('population-chart')
@@ -844,5 +886,518 @@ describe('App coupled experiment integration', () => {
     expect(
       getSpeciesChart('Herbivores').textContent
     ).toBe(originalHerbivores)
+  })
+})
+
+
+
+describe('App simulation playback integration', () => {
+  it('synchronizes the vegetation timeline, metrics, and chart selection', () => {
+    render(<App />)
+
+    const simulation = runVegetationExperiment(
+      DEFAULT_EXPERIMENT
+    )
+
+    const chart =
+      getSpeciesChart('Vegetation')
+
+    const originalSeries = chart.textContent
+
+    expect(chart).toHaveAttribute(
+      'data-selected-index',
+      '0'
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('0 days')
+    ).toBeInTheDocument()
+
+    fireEvent.change(
+      screen.getByRole('slider', {
+        name: /simulation timeline/i
+      }),
+      { target: { value: '10' } }
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('10 days')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText(
+        `${simulation.points[10].y.toFixed(2)} kg`
+      )
+    ).toBeInTheDocument()
+
+    expect(chart).toHaveAttribute(
+      'data-selected-index',
+      '10'
+    )
+
+    expect(chart.textContent)
+      .toBe(originalSeries)
+
+    expect(
+      within(getMetric('Final Biomass'))
+        .getByText('978.18 kg')
+    ).toBeInTheDocument()
+  })
+
+  it('synchronizes both coupled populations with the same recorded state', async () => {
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    await user.selectOptions(
+      screen.getByRole('combobox', {
+        name: 'Experiment Type'
+      }),
+      'vegetation-herbivore'
+    )
+
+    const simulation =
+      coupledExperiment.runVegetationHerbivoreExperiment(
+        coupledExperiment.DEFAULT_COUPLED_EXPERIMENT
+      )
+
+    const vegetationChart =
+      getSpeciesChart('Vegetation')
+
+    const herbivoreChart =
+      getSpeciesChart('Herbivores')
+
+    fireEvent.change(
+      screen.getByRole('slider', {
+        name: /simulation timeline/i
+      }),
+      { target: { value: '320' } }
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('10 days')
+    ).toBeInTheDocument()
+
+    const biomass =
+      simulation.vegetationPoints[320].y
+
+    const herbivores =
+      simulation.herbivorePoints[320].y
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText(
+        `${biomass.toFixed(2)} kg`
+      )
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Herbivore Population')
+      ).getByText(
+        `${herbivores.toFixed(2)} individuals`
+      )
+    ).toBeInTheDocument()
+
+    expect(vegetationChart).toHaveAttribute(
+      'data-selected-index',
+      '320'
+    )
+
+    expect(herbivoreChart).toHaveAttribute(
+      'data-selected-index',
+      '320'
+    )
+
+    expect(vegetationChart.textContent).toBe(
+      JSON.stringify(simulation.vegetationPoints)
+    )
+
+    expect(herbivoreChart.textContent).toBe(
+      JSON.stringify(simulation.herbivorePoints)
+    )
+
+    expect(
+      within(getMetric('Final Herbivores'))
+        .getByText('74.01 individuals')
+    ).toBeInTheDocument()
+  })
+
+  it('navigates to the final coupled state and restarts without recalculating', async () => {
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    await user.selectOptions(
+      screen.getByRole('combobox', {
+        name: 'Experiment Type'
+      }),
+      'vegetation-herbivore'
+    )
+
+    const runSpy = vi.spyOn(
+      coupledExperiment,
+      'runVegetationHerbivoreExperiment'
+    )
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Go to End'
+      })
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('30 days')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText('575.12 kg')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Herbivore Population')
+      ).getByText('74.01 individuals')
+    ).toBeInTheDocument()
+
+    expect(
+      getSpeciesChart('Vegetation')
+    ).toHaveAttribute(
+      'data-selected-index',
+      '960'
+    )
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Restart'
+      })
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('0 days')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText('100.00 kg')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Herbivore Population')
+      ).getByText('80.00 individuals')
+    ).toBeInTheDocument()
+
+    expect(
+      getSpeciesChart('Herbivores')
+    ).toHaveAttribute(
+      'data-selected-index',
+      '0'
+    )
+
+    expect(runSpy).not.toHaveBeenCalled()
+  })
+
+  it('preserves playback while editing and resets its position after Run and Reset', async () => {
+    const user = userEvent.setup()
+
+    render(<App />)
+
+    await user.selectOptions(
+      screen.getByRole('combobox', {
+        name: 'Experiment Type'
+      }),
+      'vegetation-herbivore'
+    )
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Go to End'
+      })
+    )
+
+    fireEvent.change(
+      screen.getByRole('slider', {
+        name: /initial biomass/i
+      }),
+      { target: { value: '400' } }
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('30 days')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText('575.12 kg')
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Run Experiment'
+      })
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('0 days')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText('400.00 kg')
+    ).toBeInTheDocument()
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Play'
+      })
+    ).toBeInTheDocument()
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Go to End'
+      })
+    )
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Reset'
+      })
+    )
+
+    expect(
+      within(getMetric('Current Simulation Day'))
+        .getByText('0 days')
+    ).toBeInTheDocument()
+
+    expect(
+      within(
+        getMetric('Current Vegetation Biomass')
+      ).getByText('100.00 kg')
+    ).toBeInTheDocument()
+
+    expect(
+      getSpeciesChart('Vegetation')
+    ).toHaveAttribute(
+      'data-selected-index',
+      '0'
+    )
+  })
+
+  it('advances and pauses playback and removes timers when switching laboratories', () => {
+    vi.useFakeTimers({
+      toFake: [
+        'setInterval',
+        'clearInterval',
+        'performance'
+      ]
+    })
+
+    try {
+      render(<App />)
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Play'
+        })
+      )
+
+      act(() => {
+        vi.advanceTimersByTime(1100)
+      })
+
+      expect(
+        within(getMetric('Current Simulation Day'))
+          .getByText('2 days')
+      ).toBeInTheDocument()
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Pause'
+        })
+      )
+
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+
+      expect(
+        within(getMetric('Current Simulation Day'))
+          .getByText('2 days')
+      ).toBeInTheDocument()
+
+      expect(vi.getTimerCount()).toBe(0)
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Play'
+        })
+      )
+
+      expect(vi.getTimerCount()).toBe(1)
+
+      fireEvent.change(
+        screen.getByRole('combobox', {
+          name: 'Experiment Type'
+        }),
+        {
+          target: {
+            value: 'vegetation-herbivore'
+          }
+        }
+      )
+
+      expect(vi.getTimerCount()).toBe(0)
+
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+
+      expect(
+        within(getMetric('Current Simulation Day'))
+          .getByText('0 days')
+      ).toBeInTheDocument()
+
+      expect(
+        getSpeciesChart('Herbivores')
+      ).toHaveAttribute(
+        'data-selected-index',
+        '0'
+      )
+    } finally {
+      cleanup()
+      vi.useRealTimers()
+    }
+  })
+
+  it('pauses playback and preserves the selected state after a failed experiment', () => {
+    vi.useFakeTimers({
+      toFake: [
+        'setInterval',
+        'clearInterval',
+        'performance'
+      ]
+    })
+
+    try {
+      render(<App />)
+
+      fireEvent.change(
+        screen.getByRole('combobox', {
+          name: 'Experiment Type'
+        }),
+        {
+          target: {
+            value: 'vegetation-herbivore'
+          }
+        }
+      )
+
+      fireEvent.change(
+        screen.getByRole('slider', {
+          name: /simulation timeline/i
+        }),
+        { target: { value: '320' } }
+      )
+
+      const vegetationChart =
+        getSpeciesChart('Vegetation')
+
+      const herbivoreChart =
+        getSpeciesChart('Herbivores')
+
+      const originalVegetation =
+        vegetationChart.textContent
+
+      const originalHerbivores =
+        herbivoreChart.textContent
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Play'
+        })
+      )
+
+      expect(vi.getTimerCount()).toBe(1)
+
+      fireEvent.change(
+        screen.getByRole('slider', {
+          name: /initial biomass/i
+        }),
+        { target: { value: '500' } }
+      )
+
+      vi.spyOn(
+        coupledExperiment,
+        'runVegetationHerbivoreExperiment'
+      ).mockImplementationOnce(() => {
+        throw new Error(
+          'Invalid integration state.'
+        )
+      })
+
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'Run Experiment'
+        })
+      )
+
+      expect(
+        screen.getByRole('alert')
+      ).toHaveTextContent(
+        'Invalid integration state.'
+      )
+
+      expect(
+        screen.getByRole('button', {
+          name: 'Play'
+        })
+      ).toBeInTheDocument()
+
+      expect(vi.getTimerCount()).toBe(0)
+
+      act(() => {
+        vi.advanceTimersByTime(3000)
+      })
+
+      expect(
+        within(getMetric('Current Simulation Day'))
+          .getByText('10 days')
+      ).toBeInTheDocument()
+
+      expect(vegetationChart).toHaveAttribute(
+        'data-selected-index',
+        '320'
+      )
+
+      expect(herbivoreChart).toHaveAttribute(
+        'data-selected-index',
+        '320'
+      )
+
+      expect(vegetationChart.textContent)
+        .toBe(originalVegetation)
+
+      expect(herbivoreChart.textContent)
+        .toBe(originalHerbivores)
+    } finally {
+      cleanup()
+      vi.useRealTimers()
+    }
   })
 })
