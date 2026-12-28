@@ -196,11 +196,29 @@ Session 15 local verification:
 
 No additional dependencies were introduced.
 
+## Simulation History Playback
+
+Both interactive laboratories support playback
+of previously calculated ecosystem histories.
+
+Users can play, pause, restart, navigate recorded
+states, and configure playback speed.
+
+Selected-state metrics and population chart
+markers are synchronized with the active
+simulation history.
+
+Playback remains independent of the ecological
+model and numerical integration process.
+
+See [Simulation History Playback](simulation-history-playback.md)
+for implementation details, temporal behavior,
+scientific integrity, and automated verification.
+
 ## Current Limitations
 
 - Experiments execute synchronously.
 - Simulation results are displayed after execution.
-- Simulation history playback is not implemented.
 - No spatial habitat or individual-based simulation
   is available.
 - Experiment configurations are not persisted
@@ -213,8 +231,9 @@ EcoSim will progressively evolve from a scientific
 experiment interface into a visual ecosystem
 simulation environment.
 
-The next planned increment is simulation history
-playback using existing recorded ecosystem states.
+The next planned increment is a schematic visual
+ecosystem habitat driven by the existing
+simulation history playback system.
 
 Future visual habitats should consume the same
 scientific simulation history as charts and metrics.

@@ -38,7 +38,10 @@ export function ExperimentControls({
   }
 
   return (
-    <section className="experiment-controls">
+    <section
+        className="experiment-controls"
+        aria-label="Ecological parameters"
+      >
       <h2>Experiment Parameters</h2>
 
       <p>

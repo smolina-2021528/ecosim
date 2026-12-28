@@ -9,6 +9,12 @@ import {
 
 import { ExperimentControls } from './ExperimentControls'
 
+import { PlaybackControls } from './PlaybackControls'
+
+import {
+  useSimulationPlayback
+} from '../hooks/useSimulationPlayback'
+
 import {
   PopulationChart
 } from '../visualization/components/PopulationChart'
@@ -22,6 +28,13 @@ export function VegetationLaboratory() {
     () => runVegetationExperiment(config),
     [config]
   )
+
+  const playback = useSimulationPlayback(
+  simulation.history
+)
+
+const currentBiomass =
+  simulation.points[playback.currentIndex].y
 
   const finalBiomass =
     simulation.points[simulation.points.length - 1].y
@@ -47,6 +60,49 @@ export function VegetationLaboratory() {
         initialConfig={config}
         onRun={handleRunExperiment}
       />
+
+
+      <PlaybackControls
+        currentIndex={playback.currentIndex}
+        currentDay={playback.currentState.day}
+        firstDay={simulation.initialState.day}
+        lastDay={simulation.finalState.day}
+        totalSnapshots={simulation.history.length}
+        isPlaying={playback.isPlaying}
+        speed={playback.speed}
+        onPlay={playback.play}
+        onPause={playback.pause}
+        onRestart={playback.restart}
+        onSeek={playback.seek}
+        onSpeedChange={playback.setSpeed}
+      />
+
+      <section
+        className="current-state"
+        aria-label="Current ecosystem state"
+      >
+        <h2>Current Ecosystem State</h2>
+
+        <div className="metrics-grid">
+          <article className="metric-card">
+            <span>Current Simulation Day</span>
+
+            <strong>
+              {playback.currentState.day}
+              {' days'}
+            </strong>
+          </article>
+
+          <article className="metric-card">
+            <span>Current Vegetation Biomass</span>
+
+            <strong>
+              {currentBiomass.toFixed(2)} kg
+            </strong>
+          </article>
+        </div>
+      </section>
+
 
       <section className="metrics-grid">
         <article className="metric-card">
@@ -79,6 +135,7 @@ export function VegetationLaboratory() {
         speciesName="Vegetation"
         unit="kg"
         carryingCapacity={config.carryingCapacity}
+        selectedIndex={playback.currentIndex}
       />
 
       <footer className="experiment-footer">
